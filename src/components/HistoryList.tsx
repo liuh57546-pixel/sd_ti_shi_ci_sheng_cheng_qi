@@ -2,6 +2,10 @@ import { Trash2, FolderOpen } from 'lucide-react';
 import type { GenerationResult } from '../types';
 import { Button } from './FormControls';
 
+function getHistoryKey(item: GenerationResult): string {
+  return item.id || `${item.createdAt}-${item.analysis?.title || ''}-${item.genre}-${item.groupCount}`;
+}
+
 export function HistoryList({
   history,
   onOpen,
@@ -16,8 +20,10 @@ export function HistoryList({
   }
   return (
     <div className="grid gap-3">
-      {history.map((item) => (
-        <article key={item.id} className="rounded-md border border-line bg-white p-4 shadow-sm">
+      {history.map((item) => {
+        const itemKey = getHistoryKey(item);
+        return (
+        <article key={itemKey} className="rounded-md border border-line bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">{item.analysis.title || '未命名短剧'}</h3>
@@ -26,18 +32,25 @@ export function HistoryList({
               </p>
             </div>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => onOpen(item)}>
+              <Button variant="ghost" onClick={(event) => {
+                event.stopPropagation();
+                onOpen(item);
+              }}>
                 <FolderOpen size={16} />
                 打开
               </Button>
-              <Button variant="danger" onClick={() => onDelete(item.id)}>
+              <Button variant="danger" onClick={(event) => {
+                event.stopPropagation();
+                onDelete(itemKey);
+              }}>
                 <Trash2 size={16} />
                 删除
               </Button>
             </div>
           </div>
         </article>
-      ))}
+        );
+      })}
     </div>
   );
 }

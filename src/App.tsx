@@ -77,6 +77,23 @@ function cleanDisplayedPrompt(prompt: string): string {
     .trim();
 }
 
+function getHistoryKey(item: GenerationResult): string {
+  return item.id || `${item.createdAt}-${item.analysis?.title || ''}-${item.genre}-${item.groupCount}`;
+}
+
+function getHistoryFingerprint(item: GenerationResult): string {
+  return JSON.stringify({
+    id: item.id || '',
+    createdAt: item.createdAt || '',
+    providerId: item.providerId || '',
+    modelId: item.modelId || '',
+    genre: item.genre || '',
+    groupCount: item.groupCount || 0,
+    title: item.analysis?.title || '',
+    firstPrompt: item.groups?.[0]?.fullPromptCn || item.groups?.[0]?.fullPrompt || '',
+  });
+}
+
 function App() {
   const [project, setProject] = useState<ScriptProject>(() => normalizeDraft(storage.getDraft()));
   const [settings, setSettings] = useState<AppSettings>(() => storage.getSettings());
@@ -238,18 +255,22 @@ function App() {
     setSelectedGroup(item.groups[0]?.groupNumber ?? 1);
   }
 
-  function deleteHistory(id: string) {
-    storage.deleteHistory(id);
-    setHistory(storage.getHistory());
-    if (result?.id === id) {
+  function deleteHistoryItem(target: GenerationResult) {
+    const targetKey = getHistoryKey(target);
+    const targetFingerprint = getHistoryFingerprint(target);
+    const nextHistory = history.filter((item) => getHistoryKey(item) !== targetKey && getHistoryFingerprint(item) !== targetFingerprint);
+    storage.saveHistory(nextHistory);
+    setHistory(nextHistory);
+    if (result && (getHistoryKey(result) === targetKey || getHistoryFingerprint(result) === targetFingerprint)) {
       setResult(null);
       setSelectedGroup(1);
     }
   }
 
-  function toggleHistoryPinned(id: string) {
-    storage.toggleHistoryPinned(id);
-    setHistory(storage.getHistory());
+  function toggleHistoryPinned(key: string) {
+    const nextHistory = storage.getHistory().map((item) => (getHistoryKey(item) === key ? { ...item, pinned: !item.pinned } : item));
+    storage.saveHistory(nextHistory);
+    setHistory(nextHistory);
   }
 
   function addPromptPreset(kind: 'prefix' | 'suffix') {
@@ -387,9 +408,11 @@ function App() {
 
     return (
       <div className={`grid gap-2 ${compact ? 'max-h-[260px] overflow-auto pr-1' : 'max-h-[620px] overflow-auto pr-1'}`}>
-        {sortedHistory.map((item) => (
+        {sortedHistory.map((item) => {
+          const itemKey = getHistoryKey(item);
+          return (
           <div
-            key={item.id}
+            key={itemKey}
             className={`grid gap-2 rounded-md border px-3 py-2 text-sm ${
               item.pinned ? 'border-amber-200 bg-amber-50' : 'border-line bg-white'
             }`}
@@ -404,20 +427,30 @@ function App() {
               </div>
             </button>
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={() => loadHistory(item)}>
+              <Button variant="ghost" onClick={(event) => {
+                event.stopPropagation();
+                loadHistory(item);
+              }}>
                 打开
               </Button>
-              <Button variant="ghost" onClick={() => toggleHistoryPinned(item.id)}>
+              <Button variant="ghost" onClick={(event) => {
+                event.stopPropagation();
+                toggleHistoryPinned(itemKey);
+              }}>
                 <Star size={15} className={item.pinned ? 'fill-amber-400 text-amber-500' : ''} />
                 {item.pinned ? '取消标记' : '标记'}
               </Button>
-              <Button variant="danger" onClick={() => deleteHistory(item.id)}>
+              <Button variant="danger" onClick={(event) => {
+                event.stopPropagation();
+                deleteHistoryItem(item);
+              }}>
                 <Trash2 size={15} />
                 删除
               </Button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     );
   }
@@ -436,7 +469,11 @@ function App() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {error ? <span className="max-w-xl text-sm text-red-600">{error}</span> : null}
+            {error ? (
+              <pre className="max-h-40 max-w-3xl overflow-auto whitespace-pre-wrap rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {error}
+              </pre>
+            ) : null}
             <Button variant="ghost" disabled={!result} onClick={() => result && copyText(resultTextWithAffixes)}>
               <Copy size={16} />
               复制全部

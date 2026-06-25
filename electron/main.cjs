@@ -47,7 +47,7 @@ ipcMain.handle('llm:generate-openai-compatible', async (_event, request) => {
     body: JSON.stringify({
       model: request.modelId,
       messages: request.messages,
-      temperature: 0.7,
+      temperature: 0.35,
       response_format: { type: 'json_object' },
     }),
   });

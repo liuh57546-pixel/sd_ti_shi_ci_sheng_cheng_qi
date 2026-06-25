@@ -2,6 +2,10 @@
   "name": "ai-short-drama-prompt-factory",
   "private": true,
   "version": "0.0.0",
+  "description": "AI短剧分镜提示词本地生成工具",
+  "author": {
+    "name": "liuh57546-pixel"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -47,6 +51,8 @@
   "build": {
     "appId": "com.codex.ai.short.drama.prompt.factory",
     "productName": "AI短剧分镜提示词工厂",
+    "executableName": "AI短剧分镜提示词工厂",
+    "copyright": "Copyright © 2026 liuh57546-pixel",
     "directories": {
       "output": "C:/Users/11037/Desktop/ai-short-drama-prompt-factory-release"
     },

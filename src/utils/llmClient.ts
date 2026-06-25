@@ -57,7 +57,7 @@ export async function generateWithOpenAICompatible(request: GenerationRequest): 
     body: JSON.stringify({
       model: request.modelId,
       messages: buildMessages(request),
-      temperature: 0.7,
+      temperature: 0.35,
       response_format: { type: 'json_object' },
     }),
   });
